@@ -1,0 +1,36 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    container_name: sentiment-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./checkpoints:/app/checkpoints
+      - ./data:/app/data
+    environment:
+      - MODEL_CHECKPOINT=checkpoints/best_model.pt
+      - MAX_TEXT_LEN=128
+    command: uvicorn src.api.main:app --host 0.0.0.0 --port 8000
+
+  demo:
+    build: .
+    container_name: sentiment-demo
+    ports:
+      - "7860:7860"
+    volumes:
+      - ./checkpoints:/app/checkpoints
+    environment:
+      - MODEL_CHECKPOINT=checkpoints/best_model.pt
+      - DEMO_PORT=7860
+    command: python app/demo.py
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.12.1
+    container_name: mlflow-server
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/mlflow/mlruns
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri /mlflow/mlruns
